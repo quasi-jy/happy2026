@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Celestial Horse 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js Core -->
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+    <!-- GLTFLoader -->
+    <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <style>
+      /* Import Inter (Apple-like sans) and Ma Shan Zheng (Calligraphy) */
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600&family=Ma+Shan+Zheng&display=swap');
+      
+      body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #000;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* Custom animations */
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+      .animate-blink {
+        animation: blink 1s step-end infinite;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      
+      .vertical-text {
+        writing-mode: vertical-rl;
+        text-orientation: upright;
+        letter-spacing: 0.8em;
+      }
+      
+      /* Hide scrollbar */
+      ::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* Audio Mask Styles */
+      #audio-mask {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #000;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: opacity 0.8s ease-out;
+      }
+      
+      .mask-content {
+        text-align: center;
+        color: #ef4444; /* red-500 */
+      }
+      
+      .mask-text {
+        font-family: monospace;
+        font-size: 14px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        animation: blink 1.5s infinite;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.4",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "react/": "https://esm.sh/react@^19.2.4/"
+  }
+}
+</script>
+</head>
+  <body>
+    <!-- Audio Interaction Mask -->
+    <div id="audio-mask">
+      <div class="mask-content">
+        <div class="mask-text">[ CLICK TO INITIALIZE SYSTEM ]</div>
+      </div>
+    </div>
+
+    <!-- Background Music Elements -->
+    <audio id="bgm-intro" src="./intro.mp3" loop preload="auto"></audio>
+    <audio id="bgm-main" src="./main.mp3" loop preload="auto"></audio>
+
+    <div id="root"></div>
+
+    <!-- Audio Control Logic -->
+    <script>
+      (function() {
+        const mask = document.getElementById('audio-mask');
+        const introAudio = document.getElementById('bgm-intro');
+        const mainAudio = document.getElementById('bgm-main');
+        
+        let isMuted = false;
+        let hasInteracted = false;
+
+        // Global Audio Controller exposed to React
+        window.audioController = {
+          start: function() {
+            if (hasInteracted) return;
+            hasInteracted = true;
+            
+            // Set volumes
+            introAudio.volume = 0.8;
+            mainAudio.volume = 0;
+            
+            // Play Intro
+            introAudio.play().catch(e => console.log("Audio autoplay prevented:", e));
+            
+            // Fade out mask
+            mask.style.opacity = '0';
+            setTimeout(() => {
+              mask.style.display = 'none';
+            }, 800);
+          },
+
+          crossfade: function() {
+            if (!hasInteracted) return;
+
+            // Start Main Audio (silent initially)
+            mainAudio.volume = 0;
+            mainAudio.play().catch(e => console.log("Main audio play failed:", e));
+
+            // Crossfade Logic
+            let vol = 0;
+            const step = 0.05;
+            const interval = setInterval(() => {
+              vol += step;
+              if (vol >= 1) {
+                vol = 1;
+                clearInterval(interval);
+                // Stop intro once faded out
+                introAudio.pause();
+                introAudio.currentTime = 0;
+              }
+              
+              // Apply volume (respect mute state)
+              if (!isMuted) {
+                mainAudio.volume = vol * 0.8; // Max volume 0.8
+                introAudio.volume = (1 - vol) * 0.8;
+              }
+            }, 100); // 100ms * 20 steps = 2 seconds fade
+          },
+
+          toggle: function() {
+            isMuted = !isMuted;
+            introAudio.muted = isMuted;
+            mainAudio.muted = isMuted;
+            return isMuted;
+          }
+        };
+
+        // Bind click event to mask
+        mask.addEventListener('click', () => {
+          window.audioController.start();
+        });
+
+      })();
+    </script>
+  </body>
+</html>
